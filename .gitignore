@@ -1,0 +1,13 @@
+node_modules/
+.env
+.env.local
+dist/
+out/
+cache/
+broadcast/
+.vercel
+*.log
+.DS_Store
+.env.probe
+.env.*
+!.env.example
