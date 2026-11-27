@@ -2,7 +2,7 @@
 
 **What can a stolen key still do?** Live Fire is a Q-Day drill you can run yourself. It builds a real account on QoreChain testnet, hands an attacker the one thing a quantum computer will take first (the account's **ordinary** secp256k1 private key), and lets it try five ways to steal. You watch QoreChain block or allow each attempt, live, with real transactions. The result is signed with your quantum-safe key and recorded on chain.
 
-**Live app:** [live-fire-qday.vercel.app](__LIVE__) · Category: **Quantum Pass** · Network: QoreChain testnet `qorechain-diana` · License: MIT
+**Live app:** [live-fire-lime.vercel.app](https://live-fire-lime.vercel.app) · Category: **Quantum Pass** · Network: QoreChain testnet `qorechain-diana` · License: MIT
 
 ![Live Fire](docs/cover.png)
 
