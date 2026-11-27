@@ -1,6 +1,6 @@
 # Live Fire
 
-[![Built on QoreChain](https://build.qorechain.io/badge/live-fire.svg)](https://build.qorechain.io/p/live-fire)
+[![Built on QoreChain](https://build.qorechain.io/badge/live-fire.svg)](https://build.qorechain.io/p/live-fire) [![ci](https://github.com/Oluwatimothy/live-fire/actions/workflows/ci.yml/badge.svg)](https://github.com/Oluwatimothy/live-fire/actions/workflows/ci.yml)
 
 **What can a stolen key still do?** Live Fire is a Q-Day drill you can run yourself. It builds a real account on QoreChain testnet, hands an attacker the one thing a quantum computer will take first (the account's **ordinary** secp256k1 private key), and lets it try five ways to steal. You watch QoreChain block or allow each attempt, live, with real transactions. The result is signed with your quantum-safe key and recorded on chain.
 
