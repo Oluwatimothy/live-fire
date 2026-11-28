@@ -294,4 +294,53 @@ contract LiveFireRangeTest is Test {
         for (uint256 i; i < 16; ++i) if ((mask >> i) & 1 == 1) ++c;
         assertEq(range.totalHits(), c);
     }
+
+    // ------------------------------------------------------------------ totals and events
+
+    event DrillRecorded(
+        address indexed target,
+        address indexed shooter,
+        uint8 indexed lane,
+        uint8 shots,
+        uint16 hitMask,
+        uint64 lostUqor,
+        bool targetKeyRegistered
+    );
+
+    function test_record_emitsTheEventIndexersRead() public {
+        _sign(TARGET, 0, 5, 0x12, 1_550_000, 77);
+        vm.expectEmit(true, true, true, true, address(range));
+        emit DrillRecorded(TARGET, SHOOTER, 0, 5, 0x12, 1_550_000, true);
+        range.record(TARGET, 0, 5, 0x12, 1_550_000, 77, SHOOTER, sig);
+    }
+
+    function test_totalsAcrossAllFourLanes() public {
+        uint16[4] memory masks = [uint16(0x12), 0, 0x08, 0];
+        uint64[4] memory lost = [uint64(1_550_000), 0, 300_000, 0];
+        for (uint8 lane; lane < 4; ++lane) {
+            address t = address(uint160(0x9000 + lane));
+            _sign(t, lane, 5, masks[lane], lost[lane], 1);
+            range.record(t, lane, 5, masks[lane], lost[lane], 1, SHOOTER, sig);
+            assertEq(range.drillsPerLane(lane), 1);
+        }
+        assertEq(range.drillCount(), 4);
+        assertEq(range.totalShots(), 20);
+        assertEq(range.totalHits(), 3); // the measured result: takeover (2) + open window (1)
+        assertEq(range.totalLostUqor(), 1_850_000);
+    }
+
+    function test_aMaskMayUseTheFullSixteenShots() public {
+        _sign(TARGET, 1, 16, 0xffff, 0, 1);
+        range.record(TARGET, 1, 16, 0xffff, 0, 1, SHOOTER, sig);
+        assertEq(range.totalHits(), 16);
+    }
+
+    function test_differentShootersAreRecordedAsTheyAre() public {
+        address other = address(0x5402);
+        reg.set(other, true, 1, 2592, true, 0x44);
+        address t = address(0x7778);
+        _sign(t, 2, 5, 0x08, 300_000, 3);
+        range.record(t, 2, 5, 0x08, 300_000, 3, other, sig);
+        assertEq(range.drill(t).shooter, other);
+    }
 }

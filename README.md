@@ -96,15 +96,16 @@ sequenceDiagram
 
 ```bash
 cd web && npm install && npm run dev        # http://localhost:5173, REST proxied through /lcd
-npm test                                    # 24 tests: refusal messages, broadcaster, explorer links, lanes, funding math
-cd contracts && npm install && forge test   # 24 tests including fuzzing
+npm test                                    # 30 tests: refusal messages, broadcaster, explorer links, lanes, funding math
+cd contracts && npm install && forge test   # 28 tests including fuzzing
 npm run probe                               # replay the four set-ups from Node (needs FUNDER_MNEMONIC in .env.probe)
 ```
 
 ## Tests
 
-- `contracts/test/LiveFireRange.t.sol`, 24 tests: the exact report text, the signing domain, tampered loss / lane, another shooter, a second record for the same target, another chain id, the shooter's key not registered / without proof of possession / wrong algorithm, inactive precompiles, input bounds, and two fuzz properties (every field is bound by the signature; hit counts match the mask).
+- `contracts/test/LiveFireRange.t.sol`, 28 tests (incl. totals across all four lanes matching the measured results, the indexed event, a full 16-shot mask, distinct shooters): the exact report text, the signing domain, tampered loss / lane, another shooter, a second record for the same target, another chain id, the shooter's key not registered / without proof of possession / wrong algorithm, inactive precompiles, input bounds, and two fuzz properties (every field is bound by the signature; hit counts match the mask).
 - `web/src/lib/chain.test.ts`, 7 tests: the REST broadcaster that carries every attack (a CheckTx refusal comes back at once with its `pqc` code; an accepted transaction is followed to its block; a lost one is reported, never hidden) and explorer links (EVM 0x hashes resolved to the native hash the explorer indexes, waiting for the index to catch up).
+- `web/src/lib/verdict.more.test.ts`, 6 tests: refusals that are easy to misread (scoped vs exhausted windows, empty accounts, viem's generic wrapper, unknown codes kept) and a shot accepted by CheckTx but refused in the block, reported as refused.
 - `web/src/lib/verdict.test.ts`, 17 tests: every refusal message the chain returned on diana mapped to the right plain-language reason and code, hit masks, the lane order shared with the contract, and the funding and window-cost arithmetic.
 
 ## Honest limits
