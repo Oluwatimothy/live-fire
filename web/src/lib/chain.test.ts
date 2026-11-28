@@ -11,7 +11,7 @@ const json = (body: unknown, ok = true) => ({ ok, json: async () => body });
 
 describe("explorer links: EVM 0x hashes resolve to the native hash the explorer indexes", () => {
   it("resolves through ethereum_tx.ethereumTxHash", async () => {
-    const f = vi.fn(async () => json({ tx_responses: [{ txhash: "FDE05CFAD4B004D786A02A0DA14E9D43C4951FF748CE256310D344D26FD3EC6E" }] }));
+    const f = vi.fn(async (_url: string) => json({ tx_responses: [{ txhash: "FDE05CFAD4B004D786A02A0DA14E9D43C4951FF748CE256310D344D26FD3EC6E" }] }));
     vi.stubGlobal("fetch", f);
     const h = await nativeHash("0x83CF5B0635acb65b0cbfee4b398594e70ba541231741792bf8d39d25a68c1b8e");
     expect(h).toBe("FDE05CFAD4B004D786A02A0DA14E9D43C4951FF748CE256310D344D26FD3EC6E");
