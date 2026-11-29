@@ -29,6 +29,7 @@ The lesson: **add your quantum-safe key before Q-Day, and keep EVM windows narro
 2. Pick a lane and press **Load and fire**. QoreX asks you to approve one transfer of 2.2 test QOR (hybrid-signed). Everything else happens in your browser: you watch each attack land as a hole in the target or glance off, with the chain's own reason and code.
 3. Press **Sign and record on chain**. QoreX shows you a one-line report and signs it with your ML-DSA-87 key. The `LiveFireRange` contract verifies that signature on chain before it stores anything.
 4. The **Record** table lists every drill ever run, read from the contract. Whatever the attacker did not take goes back to your wallet.
+5. Or check it all without a browser or a wallet: `cd contracts && npm install && npm run verify` (see below). CI runs it on every push and weekly.
 
 ## Quantum Pass requirements, with proof
 
@@ -99,6 +100,21 @@ cd web && npm install && npm run dev        # http://localhost:5173, REST proxie
 npm test                                    # 54 tests: refusal messages, broadcaster, REST reads, range reads, keys, QoreX, funding math
 cd contracts && npm install && forge test   # 33 tests including fuzzing
 npm run probe                               # replay the four set-ups from Node (needs FUNDER_MNEMONIC in .env.probe)
+npm run verify                              # re-verify every recorded drill on testnet: read-only, no keys
+```
+
+`npm run verify` checks, from the chain alone, every `DrillRecorded` event: the transaction succeeded and called `record`; the shooter holds a registered ML-DSA-87 key with proof of possession; the shooter's signature in the calldata verifies **locally** over the report the contract rebuilds; and the stored drill matches what was signed. Then it rebuilds the contract's running totals from the events. Output today (abridged):
+
+```
+lane OPEN-WINDOW: 1/5 shots hit, 0.302101 QOR lost, target 0x91BDd332…ce77FD
+  ok     shooter's ML-DSA-87 signature verifies locally over the report
+lane UNREGISTERED: 2/5 shots hit, 1.55 QOR lost, target 0xccad6eB6…66A30E
+  ok     shooter's ML-DSA-87 signature verifies locally over the report
+  ok   drillCount (6) equals the number of events
+  ok   totals match the events: 7 hits in 30 shots
+  ok   QOR lost matches the events: 4.952101 QOR
+  ok   drills per lane match: 3 / 1 / 1 / 1
+All checks passed.
 ```
 
 ## Tests
