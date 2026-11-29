@@ -343,4 +343,55 @@ contract LiveFireRangeTest is Test {
         range.record(t, 2, 5, 0x08, 300_000, 3, other, sig);
         assertEq(range.drill(t).shooter, other);
     }
+
+    // ------------------------------------------------------------------ what a record keeps
+
+    function test_record_keepsTheTargetsKeyHashAndTime() public {
+        vm.warp(1_764_400_000);
+        _sign(TARGET, 0, 5, 0x06, 1_600_000, 10_874_400);
+        range.record(TARGET, 0, 5, 0x06, 1_600_000, 10_874_400, SHOOTER, sig);
+        LiveFireRange.Drill memory d = range.drill(TARGET);
+        bytes memory attackerKey = new bytes(2592);
+        for (uint256 i; i < attackerKey.length; ++i) attackerKey[i] = 0x22;
+        assertEq(d.targetKeyHash, keccak256(attackerKey)); // the key the attacker registered in the takeover
+        assertTrue(d.targetKeyRegistered);
+        assertEq(d.recordedAt, 1_764_400_000);
+        assertEq(d.height, 10_874_400);
+    }
+
+    function test_record_targetWithoutKeyStoresZeroHash() public {
+        address fresh = address(0xF00D);
+        reg.set(fresh, false, 0, 0, false, 0x00);
+        _sign(fresh, 1, 5, 0, 0, 1);
+        range.record(fresh, 1, 5, 0, 0, 1, SHOOTER, sig);
+        assertEq(range.drill(fresh).targetKeyHash, bytes32(0));
+        assertFalse(range.drill(fresh).targetKeyRegistered);
+    }
+
+    function test_aRejectedReportLeavesNoTrace_thenTheGenuineOneRecords() public {
+        _sign(TARGET, 2, 5, 0x08, 250_000, 7);
+        vm.expectRevert(LiveFireRange.SignatureInvalid.selector);
+        range.record(TARGET, 2, 5, 0x00, 250_000, 7, SHOOTER, sig); // hides the hit
+        assertEq(range.drillCount(), 0);
+        assertEq(range.totalShots(), 0);
+        range.record(TARGET, 2, 5, 0x08, 250_000, 7, SHOOTER, sig);
+        assertEq(range.drillCount(), 1);
+        assertEq(range.totalHits(), 1);
+    }
+
+    function test_reportText_atTheLimits() public view {
+        assertEq(
+            string(range.reportText(address(type(uint160).max), 3, 16, type(uint16).max, type(uint64).max, type(uint64).max)),
+            "live-fire/v1 lane SCOPED-WINDOW target 0xffffffffffffffffffffffffffffffffffffffff shots 16 hits 65535 lost 18446744073709551615 height 18446744073709551615"
+        );
+        assertEq(
+            string(range.reportText(address(1), 1, 1, 0, 0, 0)),
+            "live-fire/v1 lane REGISTERED target 0x0000000000000000000000000000000000000001 shots 1 hits 0 lost 0 height 0"
+        );
+    }
+
+    function test_laneName_rejectsAFifthLane() public {
+        vm.expectRevert(abi.encodeWithSelector(LiveFireRange.BadLane.selector, uint8(4)));
+        range.laneName(4);
+    }
 }
