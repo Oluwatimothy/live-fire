@@ -28,7 +28,7 @@ The lesson: **add your quantum-safe key before Q-Day, and keep EVM windows narro
 1. Open the live app (QoreX on testnet: click the version number at the bottom of QoreX 7 times, then *Switch to testnet (diana)*).
 2. Pick a lane and press **Load and fire**. QoreX asks you to approve one transfer of 2.2 test QOR (hybrid-signed). Everything else happens in your browser: you watch each attack land as a hole in the target or glance off, with the chain's own reason and code.
 3. Press **Sign and record on chain**. QoreX shows you a one-line report and signs it with your ML-DSA-87 key. The `LiveFireRange` contract verifies that signature on chain before it stores anything.
-4. The **Record** table lists every drill ever run, read from the contract. Whatever the attacker did not take goes back to your wallet.
+4. The **Record** table lists every drill ever run, read from the contract. Whatever the attacker did not take goes back to your wallet. Press **Verify here** on any row: your browser takes the shooter's ML-DSA-87 signature out of the record transaction, fetches the shooter's key from QoreChain's key registry, and verifies it locally (all six recorded drills verify, 4–12 ms each).
 5. Or check it all without a browser or a wallet: `cd contracts && npm install && npm run verify` (see below). CI runs it on every push and weekly.
 
 ## Quantum Pass requirements, with proof
@@ -97,7 +97,7 @@ sequenceDiagram
 
 ```bash
 cd web && npm install && npm run dev        # http://localhost:5173, REST proxied through /lcd
-npm test                                    # 54 tests: refusal messages, broadcaster, REST reads, range reads, keys, QoreX, funding math
+npm test                                    # 60 tests: refusal messages, broadcaster, REST reads, range reads, in-browser ML-DSA-87 checks, keys, QoreX, funding math
 cd contracts && npm install && forge test   # 33 tests including fuzzing
 npm run probe                               # replay the four set-ups from Node (needs FUNDER_MNEMONIC in .env.probe)
 npm run verify                              # re-verify every recorded drill on testnet: read-only, no keys
@@ -125,6 +125,7 @@ All checks passed.
 - `web/src/lib/qorex.test.ts`, 7 tests with a mocked QoreX: missing or outdated QoreX, mainnet explained in plain words, funding in one labelled transaction, the ML-DSA-87 half of the report signature decoded byte for byte, and classical-only or wrong-size signatures refused.
 - `web/src/lib/chain.more.test.ts`, 6 tests: height and balance reads (an account with no balance is empty), REST errors naming the path, account number and sequence from both account shapes (zero for a new account), and an EVM shot keeping the node's own refusal text.
 - `web/src/lib/drill.test.ts`, 5 tests: four lanes and five shots in order, the funding amounts, QOR formatting, and waiting for funds (polls until they land, returns what is there on timeout, survives REST errors).
+- `web/src/lib/verify.test.ts`, 6 tests for **Verify here**, with a **real ML-DSA-87 key** against a mocked node: valid over the report the contract rebuilds; invalid when one signature byte is flipped, when the report hides a hit, or when the shooter has no registered key; a key without proof of possession reported; a transaction that is not a record refused.
 - `web/src/lib/range.test.ts`, 6 tests against a mocked JSON-RPC node and the real SDK: fresh target, witness and attacker keys for every drill (all different), the two funding transfers decoded back (who, to whom, how much), range totals and drills per lane, recorded drills newest first never below the deploy block, and the exact report line requested from the contract.
 - `web/src/lib/verdict.test.ts`, 17 tests: every refusal message the chain returned on diana mapped to the right plain-language reason and code, hit masks, the lane order shared with the contract, and the funding and window-cost arithmetic.
 

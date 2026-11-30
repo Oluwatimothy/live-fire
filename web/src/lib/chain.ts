@@ -1,4 +1,4 @@
-import { createPublicClient, defineChain, http, type Hex } from "viem";
+import { createPublicClient, decodeFunctionData, toBytes, defineChain, http, type Hex } from "viem";
 import { RANGE_ABI, RANGE_ADDRESS, RANGE_DEPLOY_BLOCK } from "./range-abi";
 
 export const CHAIN_ID = "qorechain-diana";
@@ -200,4 +200,69 @@ export async function readDrills(limit = 12): Promise<DrillEvent[]> {
     if (from === RANGE_DEPLOY_BLOCK) break;
   }
   return out.slice(0, limit);
+}
+
+// ------------------------------------------------------------------ re-verify a drill in this browser
+
+export interface VerifiedDrill {
+  report: string;
+  shooter: Hex;
+  signatureBytes: number;
+  publicKeyBytes: number;
+  keyFingerprint: string;
+  possessionProven: boolean;
+  valid: boolean;
+  ms: number;
+}
+
+const KEY_STATUS_ABI = [
+  {
+    type: "function",
+    name: "pqcKeyStatus",
+    stateMutability: "view",
+    inputs: [{ name: "account", type: "address" }],
+    outputs: [
+      { name: "registered", type: "bool" },
+      { name: "algorithmId", type: "uint8" },
+      { name: "pubkey", type: "bytes" },
+      { name: "possessionProven", type: "bool" },
+    ],
+  },
+] as const;
+
+/**
+ * Check a recorded drill without trusting the contract or this site: take the shooter's
+ * ML-DSA-87 signature out of the record transaction's calldata, fetch the shooter's key from
+ * QoreChain's key registry, rebuild the signed report, and run ML-DSA-87 verification here.
+ */
+export async function verifyDrillInBrowser(txHash: Hex): Promise<VerifiedDrill> {
+  const tx = await evm.getTransaction({ hash: txHash });
+  const { functionName, args } = decodeFunctionData({ abi: RANGE_ABI, data: tx.input });
+  if (functionName !== "record") throw new Error("This transaction is not a LiveFireRange record.");
+  const [target, lane, shots, hitMask, lostUqor, h, shooter, sig] = args as unknown as [Hex, number, number, number, bigint, bigint, Hex, Hex];
+  const base = { address: RANGE_ADDRESS, abi: RANGE_ABI } as const;
+  const [signed, report, status] = await Promise.all([
+    evm.readContract({ ...base, functionName: "signedBytes", args: [target, lane, shots, hitMask, lostUqor, h] }),
+    evm.readContract({ ...base, functionName: "reportText", args: [target, lane, shots, hitMask, lostUqor, h] }),
+    evm.readContract({ address: "0x0000000000000000000000000000000000000a02", abi: KEY_STATUS_ABI, functionName: "pqcKeyStatus", args: [shooter] }),
+  ]);
+  const [registered, alg, pubkey, pop] = status as readonly [boolean, number, Hex, boolean];
+  const pk = toBytes(pubkey);
+  const sg = toBytes(sig);
+  const { pqcVerify } = await import("@qorechain/sdk");
+  const t0 = performance.now();
+  const valid = registered && alg === 1 && pk.length === 2592 && pqcVerify(pk, toBytes(signed as Hex), sg);
+  const ms = performance.now() - t0;
+  const digest = new Uint8Array(await crypto.subtle.digest("SHA-256", new Uint8Array(pk)));
+  const fp = [...digest.slice(0, 8)].map((b) => b.toString(16).padStart(2, "0")).join("");
+  return {
+    report: new TextDecoder().decode(toBytes(report as Hex)),
+    shooter,
+    signatureBytes: sg.length,
+    publicKeyBytes: pk.length,
+    keyFingerprint: fp.match(/.{4}/g)!.join(" "),
+    possessionProven: pop,
+    valid,
+    ms,
+  };
 }

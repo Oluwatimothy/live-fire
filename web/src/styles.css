@@ -260,3 +260,9 @@ main { position: relative; z-index: 1; max-width: var(--max); margin: 0 auto; }
 .mark { white-space: nowrap; }
 @media (max-width: 1040px) { .steps ol { grid-template-columns: 1fr 1fr; } }
 @media (max-width: 680px) { .steps ol { grid-template-columns: 1fr; } .mark__sub { display: none; } }
+
+/* ------------------------------------------------------------------ verify here */
+.vbtn { font: 500 11px/1 var(--mono); letter-spacing: 0.1em; text-transform: uppercase; padding: 6px 10px; border: 1px solid currentColor; background: none; color: var(--amber); cursor: pointer; white-space: nowrap; }
+.vbtn:hover:not(:disabled) { background: var(--amber); color: #121006; }
+.vbtn:disabled { opacity: 0.6; cursor: progress; }
+.vres { font-family: var(--mono, ui-monospace, monospace); font-size: 12px; white-space: nowrap; cursor: help; }

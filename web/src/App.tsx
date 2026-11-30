@@ -25,6 +25,7 @@ import { hits } from "./lib/verdict";
 import { RANGE_ADDRESS } from "./lib/range-abi";
 import { Target } from "./components/Target";
 import { TxLink } from "./components/TxLink";
+import { VerifyDrill } from "./components/VerifyDrill";
 
 type Phase = "idle" | "loading" | "firing" | "done" | "signing" | "recorded" | "error";
 
@@ -342,7 +343,8 @@ export function App(): JSX.Element {
             <p className="sub">
               A drill is recorded in <a className="mono" href={addrUrl(RANGE_ADDRESS)} target="_blank" rel="noreferrer">LiveFireRange</a> only
               if its report carries the shooter’s ML-DSA-87 signature. The contract checks it with QoreChain’s <span className="mono">pqcKeyStatus</span> and{" "}
-              <span className="mono">pqcVerify</span> precompiles, and reads the target’s key from the registry itself.
+              <span className="mono">pqcVerify</span> precompiles, and reads the target’s key from the registry itself. Don’t take its word for it:{" "}
+              <b>Verify here</b> re-checks any row’s signature in your browser, against the shooter’s key in QoreChain’s registry.
             </p>
           </div>
           {!drills ? (
@@ -353,7 +355,7 @@ export function App(): JSX.Element {
             <div className="tablewrap">
               <table className="tbl">
                 <thead>
-                  <tr><th>Lane</th><th>Result</th><th>Lost</th><th>Target key at recording</th><th>Shooter</th><th>Record</th></tr>
+                  <tr><th>Lane</th><th>Result</th><th>Lost</th><th>Target key at recording</th><th>Shooter</th><th>Record</th><th>Signature</th></tr>
                 </thead>
                 <tbody>
                   {drills.map((d) => (
@@ -366,6 +368,7 @@ export function App(): JSX.Element {
                       <td>{d.targetKeyRegistered ? "registered" : "none"}</td>
                       <td className="mono">{short(d.shooter, 5)}</td>
                       <td><TxLink hash={d.txHash} /></td>
+                      <td><VerifyDrill hash={d.txHash} /></td>
                     </tr>
                   ))}
                 </tbody>
