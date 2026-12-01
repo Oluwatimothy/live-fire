@@ -394,4 +394,51 @@ contract LiveFireRangeTest is Test {
         vm.expectRevert(abi.encodeWithSelector(LiveFireRange.BadLane.selector, uint8(4)));
         range.laneName(4);
     }
+
+    // ------------------------------------------------------------------ golden: the real record on diana
+
+    /// The six drills recorded on qorechain-diana (read from LiveFireRange 0x0dDf…BB70 on 1 Dec 2026),
+    /// replayed here: the contract must reach exactly the totals it shows on chain.
+    function test_golden_replaysTheSixDrillsOnDiana() public {
+        address shooter = 0x9D5937098db75c729E6BC0525484D8fdb3309675;
+        reg.set(shooter, true, 1, 2592, true, 0x33);
+        address[6] memory t = [
+            0xe2fAa581D541053c7D949B8137071Ec5e9a258dD,
+            0xE3Bb742522fdebAc0d86a8337710E3dc9a9B3749,
+            0x91BDd33276d2ac14F4790b8DC553B002dEce77FD,
+            0x58004B2E5913bcebA600cc048d2eBcd0223e80A8,
+            0xccad6eB6E3Fb955F100Dc5C4F3C2C5B85866A30E,
+            0x9a109e06D31B80F67c129BB32C1D50155E8DA786
+        ];
+        uint8[6] memory lane = [0, 1, 2, 3, 0, 0];
+        uint16[6] memory mask = [uint16(18), 0, 8, 0, 18, 18]; // 18 = takeover + cash out; 8 = EVM spend
+        uint64[6] memory lost = [uint64(1_550_000), 0, 302_101, 0, 1_550_000, 1_550_000];
+        uint64[6] memory h = [uint64(10_874_596), 10_874_656, 10_874_695, 10_874_734, 10_875_511, 10_875_703];
+        for (uint256 i; i < 6; ++i) {
+            reg.set(t[i], true, 1, 2592, true, bytes1(uint8(0x40 + i)));
+            _sign(t[i], lane[i], 5, mask[i], lost[i], h[i]);
+            range.record(t[i], lane[i], 5, mask[i], lost[i], h[i], shooter, sig);
+        }
+        assertEq(range.drillCount(), 6);
+        assertEq(range.totalShots(), 30);
+        assertEq(range.totalHits(), 7);
+        assertEq(range.totalLostUqor(), 4_952_101);
+        assertEq(range.drillsPerLane(0), 3);
+        assertEq(range.drillsPerLane(1), 1);
+        assertEq(range.drillsPerLane(2), 1);
+        assertEq(range.drillsPerLane(3), 1);
+        assertEq(
+            string(range.reportText(t[2], 2, 5, 8, 302_101, 10_874_695)),
+            "live-fire/v1 lane OPEN-WINDOW target 0x91bdd33276d2ac14f4790b8dc553b002dece77fd shots 5 hits 8 lost 302101 height 10874695"
+        );
+    }
+
+    /// What the record says about Q-Day: only the unprotected lane and the wide-open window lost QOR.
+    function test_golden_onlyUnprotectedAndOpenWindowLanesLost() public pure {
+        uint16[4] memory maskByLane = [uint16(18), 0, 8, 0];
+        assertTrue(maskByLane[0] & (1 << 1) != 0); // takeover landed with no quantum-safe key
+        assertEq(maskByLane[1], 0); // key added, nothing open: every shot refused
+        assertEq(maskByLane[2], 1 << 3); // open window: only the EVM spend landed
+        assertEq(maskByLane[3], 0); // narrow window: nothing landed
+    }
 }

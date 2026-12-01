@@ -97,8 +97,8 @@ sequenceDiagram
 
 ```bash
 cd web && npm install && npm run dev        # http://localhost:5173, REST proxied through /lcd
-npm test                                    # 60 tests: refusal messages, broadcaster, REST reads, range reads, in-browser ML-DSA-87 checks, keys, QoreX, funding math
-cd contracts && npm install && forge test   # 33 tests including fuzzing
+npm test                                    # 65 tests: refusal messages, broadcaster, REST reads, range reads, in-browser ML-DSA-87 checks, keys, QoreX, funding math
+cd contracts && npm install && forge test   # 35 tests including fuzzing
 npm run probe                               # replay the four set-ups from Node (needs FUNDER_MNEMONIC in .env.probe)
 npm run verify                              # re-verify every recorded drill on testnet: read-only, no keys
 ```
@@ -119,12 +119,13 @@ All checks passed.
 
 ## Tests
 
-- `contracts/test/LiveFireRange.t.sol`, 33 tests (incl. the attacker's key hash and time kept with each drill, a zero hash for a target without a key, a rejected report leaving no trace before the genuine one records, the report text at its limits, a fifth lane refused, totals across all four lanes matching the measured results, the indexed event, a full 16-shot mask, distinct shooters): the exact report text, the signing domain, tampered loss / lane, another shooter, a second record for the same target, another chain id, the shooter's key not registered / without proof of possession / wrong algorithm, inactive precompiles, input bounds, and two fuzz properties (every field is bound by the signature; hit counts match the mask).
+- `contracts/test/LiveFireRange.t.sol`, 35 tests (incl. a golden replay of the six drills recorded on diana reaching the exact on-chain totals, the attacker's key hash and time kept with each drill, a zero hash for a target without a key, a rejected report leaving no trace before the genuine one records, the report text at its limits, a fifth lane refused, totals across all four lanes matching the measured results, the indexed event, a full 16-shot mask, distinct shooters): the exact report text, the signing domain, tampered loss / lane, another shooter, a second record for the same target, another chain id, the shooter's key not registered / without proof of possession / wrong algorithm, inactive precompiles, input bounds, and two fuzz properties (every field is bound by the signature; hit counts match the mask).
 - `web/src/lib/chain.test.ts`, 7 tests: the REST broadcaster that carries every attack (a CheckTx refusal comes back at once with its `pqc` code; an accepted transaction is followed to its block; a lost one is reported, never hidden) and explorer links (EVM 0x hashes resolved to the native hash the explorer indexes, waiting for the index to catch up).
 - `web/src/lib/verdict.more.test.ts`, 6 tests: refusals that are easy to misread (scoped vs exhausted windows, empty accounts, viem's generic wrapper, unknown codes kept) and a shot accepted by CheckTx but refused in the block, reported as refused.
 - `web/src/lib/qorex.test.ts`, 7 tests with a mocked QoreX: missing or outdated QoreX, mainnet explained in plain words, funding in one labelled transaction, the ML-DSA-87 half of the report signature decoded byte for byte, and classical-only or wrong-size signatures refused.
 - `web/src/lib/chain.more.test.ts`, 6 tests: height and balance reads (an account with no balance is empty), REST errors naming the path, account number and sequence from both account shapes (zero for a new account), and an EVM shot keeping the node's own refusal text.
 - `web/src/lib/drill.test.ts`, 5 tests: four lanes and five shots in order, the funding amounts, QOR formatting, and waiting for funds (polls until they land, returns what is there on timeout, survives REST errors).
+- `web/src/lib/golden.test.ts`, 5 tests on the real record from diana: with no quantum-safe key the attacker took over and cashed out every time; with a key and nothing open, all shots were refused; a wide window let only the EVM spend through; a narrow window let nothing through; and the six drills add up to the contract's 7 hits in 30 shots and 4.95 QOR lost.
 - `web/src/lib/verify.test.ts`, 6 tests for **Verify here**, with a **real ML-DSA-87 key** against a mocked node: valid over the report the contract rebuilds; invalid when one signature byte is flipped, when the report hides a hit, or when the shooter has no registered key; a key without proof of possession reported; a transaction that is not a record refused.
 - `web/src/lib/range.test.ts`, 6 tests against a mocked JSON-RPC node and the real SDK: fresh target, witness and attacker keys for every drill (all different), the two funding transfers decoded back (who, to whom, how much), range totals and drills per lane, recorded drills newest first never below the deploy block, and the exact report line requested from the contract.
 - `web/src/lib/verdict.test.ts`, 17 tests: every refusal message the chain returned on diana mapped to the right plain-language reason and code, hit masks, the lane order shared with the contract, and the funding and window-cost arithmetic.
